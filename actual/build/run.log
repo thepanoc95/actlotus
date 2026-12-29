@@ -1,0 +1,21 @@
+
+Actual kernel - Actlotus OS (microkernel foundation)
+build Dec 28 2026 15:39:46
+arch: i386  platform: pc/multiboot
+boot: cmdline="build/actual.elf "
+mem:  lower=639 KiB upper=129920 KiB
+mm:   heap=24576 KiB at 0x237720
+time: tsc calibrated, t=0 ms
+kthread: preemptive scheduler ready, tick=1000 Hz, main id=0
+service: echo port=0
+ipc:  call rv=0 status=0 len=9 data=hello-ipc
+e1000: 8086:100e at 00:03.0 mac 52:54:00:12:34:56
+net:  interfaces: lo0 eth0
+rump: rumpuser ABI v17 backend ready (single-CPU, preemptive)
+selftest: PASS ipc-echo
+selftest: preemption workers 813395/814618 ticks in 53 ms
+selftest: PASS timer-preemption
+selftest: PASS rumpuser-host
+selftest: PASS (0 failures)
+Actual: entering scheduler idle loop
+qemu-system-x86_64: terminating on signal 15 from pid 18175 (timeout)

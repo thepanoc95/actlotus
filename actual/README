@@ -1,0 +1,135 @@
+Actual is the microkernel that makes Actul Lotus what it is.
+
+%========================%
+|     Copyright Notice   |
+|         -------        |
+|   Actual is built usi- |
+|  ng opensource code,   |
+| no propriertary source |
+| is included in the tree|
+| no AT&T UNIX code, no  |
+| Intel chipset code, no |
+| AMD chipset code or Sun|
+| Sparc microcode.       |
+| This project uses the  |
+| BSD-3-Clause permissive|
+| license.               |
+%========================%
+
+======================================================================
+Actual kernel - Actlotus OS foundation
+======================================================================
+
+Actual is a preemptive, message-passing microkernel written in freestanding
+C.  NetBSD kernel components are hosted inside Actual through the NetBSD
+rump kernel / rumpuser interface instead of being reimplemented by hand.
+The project is a foundation: it boots, schedules, passes IPC messages,
+runs a small IPv4/ARP/UDP/TCP stack, and provides a working rumpuser host
+backend.  It is not yet a complete production OS.
+
+Current status
+--------------
+* Preemptive round-robin kernel threads driven by PIT IRQ0 at 1000 Hz.
+  Blocking IPC and sleep are built on the same scheduler; CPU-bound threads
+  cannot starve the rest of the system.
+* Message-passing IPC: named ports, bounded queues, asynchronous send,
+  request/reply calls with reply ports, timeouts, and in-kernel service
+  threads.
+* Portable kernel core with an explicit HAL (`include/actual/arch.h`) and
+  platform contract (`include/actual/platform.h`).  All x86 assembly,
+  port I/O, descriptor tables, PIC/PIT, and Multiboot knowledge live under
+  `arch/i386/` and `platform/pc/`.
+* First platform: i386 Multiboot PC booted by QEMU (`-kernel`), serial +
+  VGA console, QEMU isa-debug-exit for automated tests.
+* Simple aligned kernel heap, string/printf/errno support.
+* Polled networking: loopback and e1000 (8254x/82574) drivers, Ethernet,
+  ARP, IPv4, ICMP echo, UDP and a TCP client with retransmission and close.
+* Userspace direction: Actual Lotus userspace is planned around an `rc`
+  shell port and an Actual system library that rc-built programs and
+  drivers depend on.  Neither is implemented yet; see docs/USERSPACE.md.
+* Rump host backend: NetBSD rumpuser ABI v17 implemented on Actual
+  primitives (memory, clock, threads, lwp binding, mutexes, rwlocks,
+  condition variables, randomness, console, parameters).  Memory/thread/
+  synchronization/clock paths are covered by the in-kernel self-test.
+* Self-test command: `make test` boots QEMU, exercises IPC, timer
+  preemption and the rumpuser backend, and exits through isa-debug-exit
+  (success = QEMU exit 33).
+
+Building and testing
+--------------------
+Requirements: clang (with i386 bare-metal target support), ld.lld, make,
+Python 3 (not required at build time), and qemu-system-x86_64 for tests.
+
+    make                 # build build/actual.elf
+    make test            # boot with "selftest"; PASS exits 33 -> make succeeds
+    make run             # boot and stay in the scheduler idle loop
+    make run-net         # boot with a QEMU user-mode e1000 NIC
+    make clean
+
+The build is parameterized by ARCH and PLATFORM:
+
+    make ARCH=i386 PLATFORM=pc
+
+Optional NetBSD rump component archives can be linked with:
+
+    make RUMP_LIBS="path/librumpvfs.a path/librumpfs_msdos.a ..."
+
+See docs/RUMP.md for the current state of rump component import/build.
+
+Repository layout
+-----------------
+    arch/i386/          i386 HAL: GDT/IDT, PIC, PIT, ISRs, context switch,
+                        TSC time base, port I/O
+    platform/pc/        Multiboot entry, linker script, VGA/serial console,
+                        PCI config host, platform exit
+    kern/               architecture-neutral kernel:
+      main.c              boot flow
+      kthread.c           preemptive scheduler
+      ipc.c, service.c    message passing and in-kernel services
+      mm.c                kernel heap
+      console.c, time.c   generic console/time front ends
+      selftest.c          boot self-tests
+      lib/                string, division helpers
+      net/                Ethernet/ARP/IPv4/ICMP/UDP/TCP
+      drivers/            generic PCI enumeration, loopback, e1000
+      rump/               rumpuser backend and host tests
+    include/actual/     public kernel headers and HAL contracts
+    docs/               architecture, porting, rump and 9p2000 notes
+    third_party/netbsd/ reference NetBSD 9p/NFS sources and rumpuser.h
+    internal/, sysmk.sh original build helper files
+
+Documentation
+-------------
+    docs/ARCHITECTURE.md   boot flow, scheduler, IPC, networking, HAL
+    docs/PORTING.md        how to add a new architecture or platform
+    docs/RUMP.md           rumpkernel/rumpuser integration and limitations
+    docs/9P.md             9p2000 strategy (NetBSD puffs nuance)
+    docs/USERSPACE.md      rc shell port, system library and driver model
+    THIRD_PARTY_NOTICES    upstream copyright and license notices
+
+Known limitations / roadmap
+---------------------------
+* No user mode, paging/MMU isolation, capability enforcement, ELF loader,
+  or userspace servers yet.  All threads and services currently run
+  privileged in one address space.  The `rc` shell port and Actual system
+  library that programs and rc-built drivers depend on are still planned;
+  see docs/USERSPACE.md.
+* Single CPU.  Locks and rumpuser synchronization assume one VCPU; SMP
+  would require atomic ops and per-CPU state.
+* Rump kernel component source/libraries are not yet built and linked into
+  this ELF.  The ABI backend and tests exist; the NetBSD import/build step
+  is documented in docs/RUMP.md and scripts/import_netbsd_rump.sh.
+* 9p2000 is not a NetBSD in-kernel/rumpfs component; see docs/9P.md for the
+  planned strategy.
+* Block/file host hooks (rumpuser_open/bio/iov*) return ENOSYS until a
+  block device service (ramdisk, virtio-blk, ...) is attached.  NFS and
+  msdosfs therefore cannot mount yet.
+* Networking uses polling plus scheduler idle hook; NIC interrupts, DHCP,
+  IPv6, fragmentation/reassembly and a POSIX socket API are not implemented.
+* Wall clock has no RTC driver; rump RELWALL uses a configurable epoch.
+
+License
+-------
+Original Actual code is BSD-3-Clause.  Vendored NetBSD headers/sources keep
+their original BSD notices; see THIRD_PARTY_NOTICES.  No proprietary code
+and no AT&T UNIX code are included.

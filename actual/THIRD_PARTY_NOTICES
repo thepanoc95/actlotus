@@ -1,0 +1,58 @@
+Actual kernel - third-party notices
+===================================
+
+Actual original code is distributed under the BSD-3-Clause license.
+
+This tree vendors the following unmodified upstream reference files.  Each
+file retains its own copyright header; the notices are summarized here.
+
+1. NetBSD rumpuser hypercall ABI header
+   File:
+     third_party/netbsd/rump/include/rump/rumpuser.h
+   Origin:
+     NetBSD src, sys/rump/include/rump/rumpuser.h
+     (revision 1.116 2020/03/22)
+   License:
+     BSD-2-Clause, Copyright (c) 2007-2013 Antti Kantee. All Rights Reserved.
+   Note:
+     Included unchanged.  Actual's implementation of this ABI lives in
+     kern/rump/rumpuser.c.
+
+2. NetBSD 9p2000 userspace client reference sources
+   Files:
+     third_party/netbsd/9p/nineproto.c, nineproto.h, ninebuf.c,
+     ninepuffs.h, Makefile.netbsd, mount_9p.8
+   Origin:
+     NetBSD src, usr.sbin/puffs/mount_9p and related wire helpers
+   License:
+     BSD-2-Clause / BSD-3-Clause style NetBSD notices (see each file);
+     nineproto/ninebuf/mount_9p carry Antti Kantee copyright notices,
+     Uwe Klaus for the man page revision.
+   Note:
+     Reference material only; not compiled into Actual.  These are
+     userspace puffs sources, not an in-kernel/rumpfs 9p filesystem.
+     See docs/9P.md.
+
+3. NetBSD NFS reference headers
+   Files:
+     third_party/netbsd/nfs/nfsproto.h, rpcv2.h, xdr_subs.h, nfs.h
+   Origin:
+     NetBSD src NFS protocol definitions
+   License:
+     BSD-3-Clause / BSD-2-Clause style notices, including
+     Copyright (c) 1989, 1993 The Regents of the University of California
+     and Rick Macklem / University of Guelph contributions.  See file
+     headers.
+   Note:
+     Reference headers only; not compiled.  Actual plans to use the
+     NetBSD rumpfs_nfs component rather than reimplementing NFS.
+
+4. Rumprun / rump kernel documentation and reference study
+   No Rumprun source files are copied into this tree.  Actual's rumpuser
+   backend was written for Actual against the NetBSD rumpuser ABI; the
+   public Rumprun tree (github.com/rumpkernel/rumprun, BSD-2-Clause
+   Antti Kantee notices) and NetBSD rump documentation were consulted for
+   API semantics.
+
+Upstream files are provided "AS IS" without warranty; see the individual
+file headers for complete license terms and disclaimer of liability.
